@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SATORI 作業の手引き Demo</title>
+<meta name="claude:search" content="パン工房の装置の前に置くタブレットの動く見本。ミキサー・成形・発酵機・オーブンの手順を一つずつ出し、ボタン、声と機械の信号、カメラの3つの方式で進み方を切り替えて試せる。右の操作欄で声やミキサーの速度、カメラの検知をまねて動かす。">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--pg:#EEF0F5;--ink:#1D2130;--sub:#5D6375;--ind:#5C6BC0;--bg:#0E1224;--pn:#161B33;--ln:#2A3150;--ti:#ECEEF6;--ts:#9AA2C4;--warn:#E0A24A;--ok:#5FB98A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pg);color:var(--ink);font:16px/1.55 "Noto Sans JP","Noto Sans",sans-serif;overflow-x:clip}
+header{background:var(--bg);color:var(--ti);padding:22px 28px}
+header h1{margin:0;font-size:30px;line-height:1.15}
+header p{margin:6px 0 0;color:var(--ts);font-size:15px}
+.wrap{max-width:1500px;margin:0 auto;padding:20px 20px 40px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{width:100%}
+.scaler{transform-origin:0 0;width:1280px;height:800px}
+/* tablet */
+.tab{width:1280px;height:800px;background:var(--bg);color:var(--ti);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 0 12px #1b1f2c;position:relative}
+.top{height:72px;display:flex;align-items:center;padding:0 36px;border-bottom:1px solid var(--ln);gap:34px;font-size:19px;flex:none}
+.top .dev{font-size:25px;font-weight:700}.top .it{color:var(--ts)}
+.top .rt{margin-left:auto;display:flex;gap:22px;color:var(--ts);font-size:16px}.top .rt b{color:var(--ti);font-weight:500}
+.main{flex:1;padding:34px 50px 0;display:flex;flex-direction:column}
+.sn{font-size:21px;color:var(--ts);display:flex;align-items:center;gap:16px}
+.dots{display:flex;gap:6px}.dots i{width:30px;height:6px;border-radius:3px;background:var(--ln)}.dots .d{background:#7986CB}.dots .c{background:var(--ti)}
+.ins{font-size:52px;font-weight:700;line-height:1.3;margin-top:18px}
+.det{font-size:21px;color:var(--ts);margin-top:12px;line-height:1.6;max-width:1100px}
+.big{font-size:96px;font-weight:700;letter-spacing:.03em;line-height:1;margin-top:20px;color:#C5CCF5}
+.voice{margin-top:14px;font-size:17px;color:var(--ts);display:flex;align-items:center;gap:10px;min-height:24px}
+.bars{display:flex;gap:4px;align-items:flex-end;height:18px}.bars i{width:4px;background:#7986CB;border-radius:2px;height:5px}
+.talk .bars i{animation:b .5s infinite alternate}.talk .bars i:nth-child(2){animation-delay:.15s}.talk .bars i:nth-child(3){animation-delay:.3s}.talk .bars i:nth-child(4){animation-delay:.1s}
+@keyframes b{to{height:18px}}
+@media(prefers-reduced-motion:reduce){.talk .bars i{animation:none;height:14px}}
+.pn{margin-top:auto;margin-bottom:24px;display:flex;gap:18px}
+.box{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:18px 24px;flex:1;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.box .l{font-size:16px;color:var(--ts)}.box .v{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.meter{height:12px;background:#252B47;border-radius:6px;overflow:hidden}.meter div{height:100%;background:#7986CB}
+.meter.over div{background:var(--warn)}
+.cam{flex:none;width:300px;padding:0;overflow:hidden;position:relative}
+.cam img{width:100%;height:190px;object-fit:cover;display:block;opacity:.85}
+.cam .tag{position:absolute;left:10px;top:10px;background:rgba(14,18,36,.85);padding:3px 10px;border-radius:6px;font-size:14px}
+.cam .res{position:absolute;left:10px;bottom:10px;right:10px;background:rgba(14,18,36,.85);padding:6px 10px;border-radius:6px;font-size:16px}
+.ops{height:110px;border-top:1px solid var(--ln);display:flex;align-items:center;padding:0 36px;gap:20px;background:#0A0E1D;flex:none}
+.ops .h{color:var(--ts);font-size:16px}
+.ops .sp{margin-left:auto;display:flex;gap:20px}
+.tb{height:74px;border-radius:12px;font:700 26px "Noto Sans JP",sans-serif;cursor:pointer;padding:0 34px}
+.tb.s{border:2px solid #4A5378;color:var(--ti);background:transparent;min-width:200px}
+.tb.p{border:0;background:var(--ind);color:#fff;min-width:300px}
+.tb.p.xl{min-width:420px;height:84px;font-size:30px}
+.tb:focus-visible{outline:3px solid #fff}
+.warn{position:absolute;left:0;right:0;top:72px;background:var(--warn);color:#1a1400;font-size:26px;font-weight:700;padding:16px 50px;display:none}
+.warn.on{display:block}
+.calls{display:flex;gap:22px;margin-top:34px}
+.call{flex:1;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:22px;text-align:center}
+.call .w{font-size:42px;font-weight:700}.call .n{font-size:16px;color:var(--ts);margin-top:6px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
+/* control panel */
+aside{background:#fff;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+aside h2{margin:0;font-size:17px}
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp .lb{font-size:13px;color:var(--sub)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.cb{min-height:44px;padding:0 12px;border:1px solid #C9CDD8;background:#fff;border-radius:8px;font:500 15px "Noto Sans JP",sans-serif;color:var(--ink);cursor:pointer;flex:1 1 auto}
+.cb.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cb:disabled{opacity:.35;cursor:default}
+.cb:focus-visible{outline:3px solid var(--ind)}
+.note{font-size:13px;color:var(--sub);line-height:1.5}
+.log{font-size:13px;max-height:200px;overflow:auto;border-top:1px solid #E2E5EC;padding-top:8px}
+.log div{padding:2px 0;border-bottom:1px dashed #E8EAF0}
+label.ck{display:flex;gap:8px;align-items:center;font-size:15px;min-height:32px}
+/* compare */
+.cmp{max-width:1500px;margin:0 auto;padding:0 20px 50px}
+.cmp h2{font-size:24px;margin:10px 0 14px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.cards{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border-radius:12px;padding:18px 20px;border-top:6px solid var(--c)}
+.card h3{margin:0 0 6px;font-size:19px}
+.card ul{margin:6px 0 0;padding-left:1.2em;font-size:15px}
+.cost{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--sub);margin-top:10px}
+.cost span{display:block;height:10px;border-radius:5px;background:var(--c)}
+#tm{flex:1;display:flex;flex-direction:column;min-height:0}#to{flex:none}
+.dev-st{font-size:13px;color:var(--sub);line-height:1.5;min-height:20px}
+#pv{width:100%;border-radius:8px;display:none;background:#000}
+#fab{display:none}
+body.dev header,body.dev .cmp{display:none}
+body.dev .wrap{display:block;padding:0;max-width:none}
+body.dev .scaler{transform:none!important;width:auto;height:auto;margin:0!important}
+body.dev #stage{height:auto!important}
+body.dev .tab{width:100%;height:100dvh;border-radius:0;box-shadow:none}
+body.dev .top{height:auto;min-height:54px;flex-wrap:wrap;gap:4px 16px;padding:10px 64px 10px 16px;font-size:14px}
+body.dev .top .dev{font-size:18px}
+body.dev .top .rt{margin-left:0;font-size:13px;gap:12px}
+body.dev .warn{position:static;font-size:18px;padding:10px 16px}
+body.dev .main{padding:14px 16px 0;overflow:auto}
+body.dev .sn{font-size:15px;flex-wrap:wrap;gap:8px}
+body.dev .dots i{width:16px}
+body.dev .ins{font-size:clamp(24px,6.2vw,50px);margin-top:10px}
+body.dev .det{font-size:clamp(15px,3.6vw,20px)}
+body.dev .big{font-size:clamp(44px,13vw,96px);margin-top:10px}
+body.dev .pn{flex-wrap:wrap;gap:10px;margin:14px 0 12px;margin-top:auto}
+body.dev .box{padding:12px 14px;flex:1 1 220px}
+body.dev .box .v{font-size:22px}
+body.dev .cam{flex:1 1 100%;width:100%}
+body.dev .cam img{height:170px}
+body.dev .calls{flex-wrap:wrap;gap:10px;margin-top:16px}
+body.dev .call{flex:1 1 140px;padding:14px}
+body.dev .call .w{font-size:28px}
+body.dev .sum{gap:8px}
+body.dev .ops{height:auto;padding:10px 14px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:8px}
+body.dev .ops .h{flex:1 1 100%;font-size:13px}
+body.dev .ops .sp{margin-left:0;width:100%;gap:10px}
+body.dev .tb{flex:1;height:62px;font-size:20px;min-width:0!important;padding:0 10px}
+body.dev #fab{display:block;position:fixed;top:8px;right:8px;z-index:11;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid #4A5378;background:#0A0E1D;color:#ECEEF6;font:500 14px "Noto Sans JP",sans-serif}
+body.dev aside{position:fixed;left:0;right:0;bottom:0;max-height:78dvh;overflow:auto;transform:translateY(105%);transition:transform .2s;z-index:12;border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.35);padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+body.dev aside.open{transform:none}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+.src{font-size:13px;color:var(--sub);margin-top:16px}
+</style></head><body>
+<header><h1>SATORI 作業の手引き　動く見本</h1>
+<p>装置の前のタブレットが、手順を一つずつ指示します。右の欄で方式（A・B・C）を切り替え、声・ミキサーの速度・カメラの検知をまねて動かせます。</p></header>
+<button id="fab">見本の操作</button>
+<div class="wrap">
+ <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="tab" id="tab"></div></div></div>
+ <aside id="side"><div class="row"><button class="cb" id="modeB">端末の画面いっぱいに表示</button><button class="cb" id="closeB">閉じる</button></div>
+  <div class="grp"><h2>この端末のマイク・カメラ</h2><div class="row"><button class="cb" id="micB">マイクを使う</button><button class="cb" id="camB">カメラを使う</button></div>
+   <div class="dev-st" id="micS">マイク：止まっています</div><div class="dev-st" id="heard"></div><div class="dev-st" id="camS">カメラ：止まっています</div><img id="pv" alt="">
+   <div class="note">PC は html ファイルを Chrome か Edge で開くと使えます。携帯・タブレットは https のリンクで開くと使えます（Claude の Web版の画面の中では使えません）。声の聞き取りはインターネット接続が要ります。カメラは方式Cで、装置の前に人が立った・離れたを映像の動きで判断します。</div></div>
+  <div class="grp"><h2>方式</h2><div class="row" id="pat"></div><div class="note" id="patNote"></div></div>
+  <div class="grp"><div class="lb">どの装置の前のタブレットか</div><div class="row" id="stn"></div></div>
+  <div class="grp"><div class="lb">製造予定（店長が前日に登録）</div><div class="row" id="prd"></div></div>
+  <div class="grp" id="gStart"><div class="lb" id="startLb"></div><div class="row" id="startBtns"></div></div>
+  <div class="grp" id="gVoice"><div class="lb">作業者の声（マイクの代わり）</div><div class="row" id="voiceBtns"></div></div>
+  <div class="grp" id="gSig"><div class="lb">ミキサーの信号（電流で分かる）</div><div class="row" id="sigBtns"></div></div>
+  <div class="grp" id="gCam"><div class="lb">カメラの検知（カメラの代わり）</div><div class="row" id="camBtns"></div></div>
+  <div class="grp"><div class="lb">時間の進み（見本用）</div><div class="row" id="spd"></div>
+   <label class="ck"><input type="checkbox" id="say" checked> 指示を声で読み上げる（端末の音声）</label>
+   <button class="cb" id="reset">最初から</button></div>
+  <div class="grp"><div class="lb">記録（SATORI が残すもの）</div><div class="log" id="log"></div></div>
+ </aside>
+</div>
+<section class="cmp">
+ <h2>3つの方式の違い</h2>
+ <div class="cards">
+  <div class="card" style="--c:#D0862A"><h3>A　固定タブレット＋ボタン</h3><ul><li>「できた」を押すまで次の手順を出さない</li><li>時間を過ぎたら声と画面で促す</li><li>やったかどうかは、押した事実だけ</li></ul><div class="cost">費用<span style="width:30%"></span>小</div></div>
+  <div class="card" style="--c:#5C6BC0"><h3>B　固定タブレット＋声＋機械の信号</h3><ul><li>手を離さずに声で進める</li><li>ミキサーは電流で速度を見て自動で進む</li><li>違う速度にしたらその場で知らせる</li></ul><div class="cost">費用<span style="width:55%"></span>中</div></div>
+  <div class="card" style="--c:#3E8E5C"><h3>C　カメラで連動</h3><ul><li>前に立った人と装置をカメラで結び付ける</li><li>映像で手順の完了と順番の違いに気付く</li><li>離れたら止め、戻れば続きから</li></ul><div class="cost">費用<span style="width:85%"></span>大</div></div>
+ </div>
+ <p class="src">手順の言葉は、ミキサー横の手順書（12/4 撮影、全12手順）と焼成の表から。発酵機の終了時刻・焼成の本数は見本の値です。ベトナム語は見本の訳で、本番は店長・通訳の確認後に入れます。P・C の意味は確認中です。</p>
+</section>
+<script>
+{
+const IMG={"mixer": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='330'%3E%3Crect width='100%25' height='100%25' fill='%23252B47'/%3E%3C/svg%3E", "molder": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='330'%3E%3Crect width='100%25' height='100%25' fill='%23252B47'/%3E%3C/svg%3E", "proof": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='330'%3E%3Crect width='100%25' height='100%25' fill='%23252B47'/%3E%3C/svg%3E", "oven": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='330'%3E%3Crect width='100%25' height='100%25' fill='%23252B47'/%3E%3C/svg%3E", "weigh": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='330'%3E%3Crect width='100%25' height='100%25' fill='%23252B47'/%3E%3C/svg%3E"};
+const L=(o,lg)=>typeof o==='string'?o:(o[lg]||o.ja);
+const UI={ja:{step:'手順',done:'できた',again:'もう一度',next:'次へ',lang:'日本語',say:'SATORI が話しています',listen:'聞いています',noskip:'押すまで次の手順は出ません',pressHint:'終わったら「できた」を押してください',voiceHint:'終わったら「できた」と言ってください',fb:'声でも同じ：「もう一度」「次」',start:'始める',mixT:'撹拌開始から',own:'この手順',target:'目安',limit:'まで',wait:'待っている信号',cur:'ミキサー電流',fin:'終わりました',paused:'一時停止中：戻ると続きから始めます'},
+ vi:{step:'Bước',done:'Xong',again:'Lặp lại',next:'Tiếp',lang:'Tiếng Việt',say:'SATORI đang nói',listen:'Đang nghe',noskip:'Chưa nhấn thì chưa sang bước tiếp',pressHint:'Xong thì nhấn「Xong」',voiceHint:'Xong thì nói「Xong」',fb:'Có thể nói：「Lặp lại」「Tiếp」',start:'Bắt đầu',mixT:'Từ lúc trộn',own:'Bước này',target:'Khoảng',limit:'trước',wait:'Tín hiệu chờ',cur:'Dòng điện máy trộn',fin:'Đã xong',paused:'Tạm dừng: quay lại sẽ tiếp tục'}};
+const SPN={0:{ja:'停止',vi:'Dừng'},1:{ja:'1速',vi:'Tốc độ 1'},2:{ja:'2速',vi:'Tốc độ 2'},3:{ja:'3速',vi:'Tốc độ 3'},up:{ja:'上昇',vi:'Nâng cối'}};
+const ST={
+ mixer:{name:{ja:'ミキサー　HPI-60',vi:'Máy trộn HPI-60'},cam:'B',img:'mixer',next:{ja:'次は 分割・成形（成形台）です',vi:'Tiếp theo: chia và tạo hình'},steps:[
+  {t:{ja:'全ての材料を準備する',vi:'Chuẩn bị tất cả nguyên liệu'},d:{ja:'前日に量っておいた材料を、ミキサーの横にそろえる',vi:'Đặt nguyên liệu đã cân hôm trước cạnh máy trộn'}},
+  {t:{ja:'生クリーム・水・練乳を入れる',vi:'Cho kem tươi, nước, sữa đặc vào'},d:{ja:'液体を一番最初に、全部入れる',vi:'Cho tất cả chất lỏng vào trước tiên'}},
+  {t:{ja:'粉・砂糖・イーストを入れる',vi:'Cho bột, đường, men vào'},d:{ja:'',vi:''}},
+  {t:{ja:'右ボタンを押しながら「上昇」',vi:'Giữ nút phải, nhấn「上昇」để nâng cối'},d:{ja:'材料を全て入れ終わったら',vi:'Sau khi cho hết nguyên liệu'},sig:['up']},
+  {t:{ja:'1速で、右ボタンを押しながら「撹拌起動」',vi:'Tốc độ 1: giữ nút phải, nhấn「撹拌起動」'},d:{ja:'ここから撹拌の時間を数えます',vi:'Bắt đầu tính thời gian trộn'},sig:['1'],mixStart:1},
+  {t:{ja:'50秒までに 3速 にする',vi:'Chuyển sang tốc độ 3 trước 50 giây'},d:{ja:'右ボタンを押しながら「撹拌起動」。50秒の間に老麺の準備をしておく',vi:'Giữ nút phải, nhấn「撹拌起動」. Trong 50 giây, chuẩn bị bột cũ'},sig:['3'],tm:{mix:1,s:50,k:'limit'},late:{ja:'50秒を過ぎています。すぐ3速にしてください',vi:'Đã quá 50 giây. Chuyển tốc độ 3 ngay'}},
+  {t:{ja:'ボールの底が見えたら 2速 にして老麺を入れる',vi:'Khi thấy đáy cối: tốc độ 2, cho bột cũ vào'},d:{ja:'5分前後で底が見え出す。待つ間に洗い物を片付けておく',vi:'Khoảng 5 phút sẽ thấy đáy. Trong lúc chờ, rửa dụng cụ'},sig:['2'],tm:{mix:1,s:300,k:'about'},cue:{ja:'5分になりました。ボールの底を見てください',vi:'Đã 5 phút. Hãy nhìn đáy cối'}},
+  {t:{ja:'生地の様子を見て、1速にしてから停止',vi:'Xem bột, chuyển tốc độ 1 rồi dừng'},d:{ja:'P は 7分、C は 9分 前後で仕上がる',vi:'P khoảng 7 phút, C khoảng 9 phút'},sig:['1','0'],tm:{mix:1,s:'P',k:'about'},cue:{ja:'仕上がりの時間です。生地の様子を見てください',vi:'Đến giờ. Hãy xem bột'}},
+  {t:{ja:'ふちとアームの生地を落とし、バターを入れる',vi:'Gạt bột ở mép cối và cánh trộn, cho bơ vào'},d:{ja:'スケッパーで落としてから',vi:'Dùng dao cạo'}},
+  {t:{ja:'1速で 1分30秒 → 停止して、溶け残りのバターを手で潰す',vi:'Tốc độ 1 khoảng 1 phút 30 → dừng, bóp vụn bơ còn sót'},d:{ja:'右ボタンを押しながら「撹拌起動」',vi:'Giữ nút phải, nhấn「撹拌起動」'},sig:['1','0'],tm:{s:90,k:'about'},n:'10',cue:{ja:'1分30秒です。止めてバターを潰してください',vi:'Đã 1 phút 30. Dừng và bóp vụn bơ'}},
+  {t:{ja:'2速で 1分30秒 → 溶け残りが無いのを確かめ、1速にして停止',vi:'Tốc độ 2 khoảng 1 phút 30 → kiểm tra hết bơ, tốc độ 1 rồi dừng'},d:{ja:'',vi:''},sig:['2','1','0'],tm:{s:90,k:'about'},n:'10',cue:{ja:'1分30秒です。溶け残りを確かめてください',vi:'Đã 1 phút 30. Kiểm tra bơ'}},
+  {t:{ja:'手のバターを生地で取り、ふちとアームを綺麗にして 1速 で撹拌',vi:'Lau bơ trên tay bằng bột, làm sạch mép cối, chạy tốc độ 1'},d:{ja:'スケッパーで綺麗にしてから「撹拌起動」',vi:'Làm sạch bằng dao cạo rồi nhấn「撹拌起動」'},sig:['1']},
+  {t:{ja:'回り出したら、打ち粉をして すぐ停止',vi:'Khi bột bắt đầu quay: rắc bột rồi dừng ngay'},d:{ja:'まな板に打ち粉、ボールに少量の粉を振ってすぐ停止。生地はこれで出来上がり',vi:'Rắc bột lên thớt và một ít vào cối, dừng ngay. Bột đã xong'},sig:['0']}]},
+ molder:{name:{ja:'成形機　ミニモルダー DX',vi:'Máy tạo hình Mini Molder DX'},cam:'B・C',img:'molder',next:{ja:'次は 発酵機 です',vi:'Tiếp theo: máy ủ'},steps:[
+  {t:{ja:'生地を 230g ずつに分ける',vi:'Chia bột thành từng phần 230g'},d:{ja:'あんパン・チーズは 240g',vi:'Bánh anpan, phô mai: 240g'},big:'230 g'},
+  {t:{ja:'成形機に通す',vi:'Cho qua máy tạo hình'},d:{ja:'成形機の設定は触らない',vi:'Không chỉnh cài đặt máy'}},
+  {t:{ja:'食パン型に 3個 入れる',vi:'Cho 3 viên vào khuôn bánh mì'},d:{ja:'',vi:''},big:'3 個'},
+  {t:{ja:'フタをする',vi:'Đậy nắp khuôn'},d:{ja:'フタをすると角、フタなしは山形',vi:'Có nắp: hình vuông. Không nắp: hình núi'}},
+  {t:{ja:'型を発酵機へ運ぶ',vi:'Mang khuôn đến máy ủ'},d:{ja:'',vi:''}}]},
+ proof:{name:{ja:'発酵機　GALILEI（帰る前）',vi:'Máy ủ GALILEI (trước khi về)'},cam:'A',img:'proof',next:{ja:'明日の朝は オーブン です',vi:'Sáng mai: lò nướng'},steps:[
+  {t:{ja:'型を発酵機の下の室に入れる',vi:'Cho khuôn vào ngăn dưới của máy ủ'},d:{ja:'',vi:''}},
+  {t:{ja:'設定は斎藤先生のプログラムのまま',vi:'Giữ nguyên chương trình của thầy Saito'},d:{ja:'3種類とも同じ設定。変えない',vi:'Cả 3 loại cùng cài đặt. Không thay đổi'}},
+  {t:{ja:'終了時刻を合わせる',vi:'Đặt giờ kết thúc'},d:{ja:'製造予定から',vi:'Theo kế hoạch sản xuất'},big:'9:00'},
+  {t:{ja:'「自動運転」を押す',vi:'Nhấn「自動運転」'},d:{ja:'冷凍 → 解凍 → 予熱 → ホイロ と自動で切り替わる',vi:'Tự chuyển: đông lạnh → rã đông → làm ấm → ủ'}},
+  {t:{ja:'表示を確かめる',vi:'Kiểm tra màn hình'},d:{ja:'終了時刻が 9:00 になっていること',vi:'Giờ kết thúc là 9:00'},big:'9:00'}]},
+ oven:{name:{ja:'オーブン　北沢 スーパーオーブン（朝）',vi:'Lò nướng Kitazawa (buổi sáng)'},cam:'A',img:'oven',next:{ja:'次は 冷却・スライス です',vi:'Tiếp theo: làm nguội, cắt lát'},steps:[
+  {t:{ja:'生地が型の上まで来ているか見る',vi:'Xem bột đã nở đến miệng khuôn chưa'},d:{ja:'足りなければ、もう少し置く',vi:'Nếu chưa đủ, chờ thêm'}},
+  {t:{ja:'温度を合わせる',vi:'Đặt nhiệt độ'},d:{ja:'焼成の表のとおり',vi:'Theo bảng nướng'},big:'205℃ / 206℃'},
+  {t:{ja:'15本 を 6-6-3 で並べて入れる',vi:'15 khuôn, xếp 6-6-3'},d:{ja:'本数は製造予定から。並べ方は焼成の表',vi:'Số khuôn theo kế hoạch. Cách xếp theo bảng'},big:'6-6-3'},
+  {t:{ja:'26分 で焼く',vi:'Nướng 26 phút'},d:{ja:'15本のときの時間（焼成の表）',vi:'Thời gian cho 15 khuôn'},big:'26 分',tm:{s:1560,k:'about'},cue:{ja:'26分です。焼き上がりを見てください',vi:'Đã 26 phút. Kiểm tra bánh'}},
+  {t:{ja:'焼き上がったら出す',vi:'Lấy bánh ra khi chín'},d:{ja:'',vi:''}}]}};
+const PAT={A:{n:'A　ボタン',note:'装置ごとに固定のタブレット。センサーもカメラも使わない。「できた」を押すまで次の手順を出さない。言語は名札（ICカード）をかざして決める。'},
+ B:{n:'B　声＋信号',note:'固定のタブレットにマイク。呼びかけの声で言語が決まる。ミキサーは電流で速度が分かり、手順が自動で進む。信号の無い手順は声の「できた」で進む。'},
+ C:{n:'C　カメラ',note:'カメラが装置の前の人を見つけて始まる。映像で手順の完了と順番の違いに気付く。人が離れたら一時停止。'}};
+const S={pat:'B',stn:'mixer',prd:'P',lang:'ja',ph:'idle',i:0,seq:0,speed:0,mix0:null,t0:0,now:0,spd:10,warn:'',warned:{},cued:{},paused:false,present:false,camRes:'',log:[],talk:false};
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function speak(t){if(!$('say').checked||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=S.lang==='vi'?'vi-VN':'ja-JP';u.rate=1;S.talk=true;try{M.r&&M.r.abort()}catch(e){};u.onend=u.onerror=()=>{S.talk=false;render(false);setTimeout(listen,300)};speechSynthesis.speak(u)}catch(e){S.talk=false}}
+function log(m){const d=new Date();S.log.unshift(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'　'+m);renderLog()}
+function renderLog(){$('log').innerHTML=S.log.slice(0,40).map(x=>'<div></div>').join('');[...$('log').children].forEach((e,k)=>e.textContent=S.log[k])}
+const st=()=>ST[S.stn], step=()=>st().steps[S.i];
+function target(tm){return tm.s==='P'?(S.prd==='P'?420:540):tm.s}
+function elapsed(tm){return tm.mix?(S.mix0==null?0:S.now-S.mix0):S.now-S.t0}
+function begin(lang){S.start0=S.now;S.lang=lang;S.ph='run';S.i=0;S.seq=0;S.t0=S.now;S.mix0=null;S.warn='';S.warned={};S.cued={};log(L(st().name,'ja')+'：開始（'+UI[lang].lang+'）');announce()}
+function announce(){const s=step();speak(L(s.t,S.lang)+(s.big?'。'+s.big:''));render()}
+function advance(how){const s=step();log((s.n||S.i+1)+'「'+L(s.t,'ja')+'」完了：'+how+'（'+fmt(S.now-S.t0)+'）');if(s.mixStart)S.mix0=S.now;S.warn='';S.i++;S.seq=0;S.t0=S.now;S.camRes='';
+ if(S.i>=st().steps.length){S.ph='done';log(L(st().name,'ja')+'：終了');speak(UI[S.lang].fin+'。'+L(st().next,S.lang));render();return}announce()}
+function sig(v){if(S.pat==='A')return;if(v!=='up')S.speed=+v;if(S.ph!=='run'){render();return}const s=step();if(!s.sig){render();return}
+ if(s.sig[S.seq]===v){S.seq++;if(S.seq>=s.sig.length){advance('ミキサーの信号（'+SPN[v].ja+'）');return}render();return}
+ if(v!=='0'&&v!=='up'&&s.sig.indexOf(v)<0){S.warn=(S.lang==='vi'?'Hãy chuyển ':'')+L(SPN[s.sig[S.seq]],S.lang)+(S.lang==='vi'?'':' にしてください');log('違う速度を検知：'+SPN[v].ja);speak(S.warn)}render()}
+function voice(w){if(S.pat==='A')return;if(w==='作業'||w==='Làm việc'){if(S.pat==='C'&&!S.present){log('声を検知。ただし装置の前に人がいない');return}if(S.ph!=='run')begin(w==='作業'?'ja':'vi');return}
+ if(S.ph!=='run')return;const s=step();if(w==='again'){log('聞き返し：'+(S.i+1));announce();return}
+ if(s.sig&&S.pat!=='A'){if(w==='done'){S.warn=S.lang==='vi'?'Bước này tiến theo tín hiệu máy trộn':'この手順はミキサーの信号で進みます';render();speak(S.warn)}return}
+ advance('声「できた」')}
+function press(k){if(S.ph==='idle'&&k==='start'){begin(S.lang);return}if(S.ph!=='run')return;if(k==='again'){log('聞き返し：'+(S.i+1));announce();return}
+ advance(S.pat==='A'?'ボタン「できた」':'ボタン（予備）')}
+function setPresent(b,src){if(S.pat!=='C'||S.present===b)return;S.present=b;log((src||'カメラ')+'：'+(b?'装置の前に人':'人が離れた'));if(S.ph==='run'){S.paused=!b;if(S.paused){try{speechSynthesis.cancel()}catch(e){}}else announce()}render()}
+function cam(k){if(S.pat!=='C')return;if(k==='here'){setPresent(!S.present);return}
+ if(S.ph!=='run'||S.paused)return;
+ if(k==='ok'){S.camRes=S.lang==='vi'?'Đã xác nhận':'完了を確認';advance('カメラで確認');return}
+ if(k==='order'){S.warn=S.lang==='vi'?'Chưa đến bước đó. Hãy làm: '+L(step().t,'vi'):'まだ手順'+(S.i+1)+'です。先に「'+L(step().t,'ja')+'」';log('カメラ：順番が違う動作');speak(S.warn);render()}}
+function tick(){if(S.paused)return;S.now+=0.25*S.spd;camTick();if(S.ph==='run'){const s=step();if(s.tm){const e=elapsed(s.tm),T=target(s.tm),key=S.stn+S.i;
+ if(s.tm.k==='limit'&&e>T&&!S.warned[key]){S.warned[key]=1;S.warn=L(s.late,S.lang);log('時間超過：手順'+(S.i+1));speak(S.warn)}
+ if(s.tm.k==='about'&&e>=T&&!S.cued[key]){S.cued[key]=1;speak(L(s.cue,S.lang));log('目安の時間：手順'+(s.n||S.i+1))}}}render(false);devStatus()}
+function bars(){return '<div class="bars"><i></i><i></i><i></i><i></i></div>'}
+let lastM='',lastO='';
+function render(p){const t=$('tab'),u=UI[S.lang],x=st(),lg=S.lang;
+ const rt=[S.pat==='A'?'名札で言語':S.pat==='B'?'マイク・電流':'カメラ '+x.cam,'言語　<b>'+u.lang+'</b>'];
+ let h='<div class="top"><span class="dev">'+L(x.name,lg)+'</span><span class="it">'+({mixer:(lg==='vi'?'Bột ':'生地 ')+S.prd+'　5kg',molder:(lg==='vi'?'Bột ':'生地 ')+S.prd,proof:(lg==='vi'?'Kết thúc 9:00':'終了 9:00'),oven:(lg==='vi'?'15 khuôn':'15本')})[S.stn]+'</span><div class="rt"><span>'+rt[0]+'</span><span>'+rt[1]+'</span></div></div>';
+ h+='<div class="warn'+(S.warn?' on':'')+'">'+S.warn+'</div>';
+ if(S.paused){h+='<div class="main"><div class="ins">'+u.paused+'</div></div>'}
+ else if(S.ph==='idle'){
+  h+='<div class="main"><div class="sn">'+(S.pat==='C'?(S.present?'装置の前に人がいます':'人を待っています'):'製造予定：生地 '+S.prd+'　5kg')+'</div>';
+  if(S.pat==='A'){h+='<div class="ins">'+L(x.steps[0].t,lg)+'から始めます</div><div class="det">'+L(x.name,lg)+'　全 '+x.steps.length+' 手順</div></div><div class="ops"><span class="h">名札をかざすと、その人の言葉になります</span><div class="sp"><button class="tb p xl" data-k="start">'+u.start+'</button></div></div>'}
+  else{h+='<div class="ins">声をかけてください</div><div class="calls"><div class="call"><div class="w">作業</div><div class="n">日本語</div></div><div class="call"><div class="w">Làm việc</div><div class="n">Tiếng Việt</div></div><div class="call"><div class="w">⋯</div><div class="n">訳の確認後に追加</div></div></div><div class="voice'+(S.talk?' talk':'')+'" style="margin-top:auto;margin-bottom:30px">'+bars()+u.listen+'</div></div>'}}
+ else if(S.ph==='done'){h+='<div class="main"><div class="sn">'+L(x.name,lg)+'</div><div class="ins">'+u.fin+'</div><div class="det">'+L(x.next,lg)+'</div><div class="sum">'+
+   [['手順',x.steps.length+''],['かかった時間',fmt(S.now-S.start0)],['注意',S.log.filter(l=>/超過|違う|順番/.test(l)).length+' 回']].map(a=>'<div class="box"><div class="l">'+a[0]+'</div><div class="v">'+a[1]+'</div></div>').join('')+'</div></div>'}
+ else{const s=step(),n=x.steps.length;
+  h+='<div class="main"><div class="sn">'+u.step+' '+(s.n?s.n:S.i+1)+' / '+(S.stn==='mixer'?12:n)+'<div class="dots">'+x.steps.map((_,k)=>'<i class="'+(k<S.i?'d':k===S.i?'c':'')+'"></i>').join('')+'</div></div>';
+  h+='<div class="ins">'+L(s.t,lg)+'</div>'+(L(s.d,lg)?'<div class="det">'+L(s.d,lg)+'</div>':'')+(s.big?'<div class="big">'+s.big+'</div>':'');
+  h+='<div class="voice'+(S.talk?' talk':'')+'">'+bars()+(S.talk?u.say:(S.pat==='A'?'':u.listen))+'</div><div class="pn">';
+  if(S.pat==='C')h+='<div class="box cam"><img src="'+(C.on&&C.snap?C.snap:IMG[x.img])+'" alt=""><span class="tag">'+(C.on?'この端末のカメラ':'カメラ '+x.cam)+'</span><span class="res">'+(S.camRes||(lg==='vi'?'Đang xem bước '+(S.i+1):'手順 '+(s.n||S.i+1)+' を見ています'))+'</span></div>';
+  if(s.tm){const e=elapsed(s.tm),T=target(s.tm),p=Math.min(100,e/T*100);h+='<div class="box"><div class="l">'+(s.tm.mix?u.mixT:u.own)+'　／　'+(s.tm.k==='limit'?fmt(T)+' '+u.limit:u.target+' '+fmt(T))+'</div><div class="meter'+(e>T&&s.tm.k==='limit'?' over':'')+'"><div style="width:'+p+'%"></div></div><div class="v">'+fmt(e)+'</div></div>'}
+  if(s.sig&&S.pat!=='A'){h+='<div class="box"><div class="l">'+u.cur+'　／　'+u.wait+'：'+L(SPN[s.sig[S.seq]],lg)+'</div><div class="meter"><div style="width:'+(S.speed*30+(S.speed?10:0))+'%"></div></div><div class="v">'+L(SPN[S.speed],lg)+'</div></div>'}
+  if(!s.tm&&!(s.sig&&S.pat!=='A'))h+='<div class="box"><div class="v" style="font-size:24px;font-weight:500">'+(S.pat==='A'?u.pressHint:S.pat==='B'?u.voiceHint:(lg==='vi'?'Camera sẽ xác nhận khi xong':'終わるとカメラが確かめます'))+'</div></div>';
+  h+='</div></div><div class="ops">';
+  if(S.pat==='A')h+='<span class="h">'+u.noskip+'</span><div class="sp"><button class="tb s" data-k="again">'+u.again+'</button><button class="tb p xl" data-k="done">'+u.done+'</button></div>';
+  else h+='<span class="h">'+u.fb+'</span><div class="sp"><button class="tb s" data-k="again">'+u.again+'</button><button class="tb p" data-k="done">'+u.next+'</button></div>';
+  h+='</div>'}
+ const k=h.indexOf('<div class="ops">'),hm=k<0?h:h.slice(0,k),ho=k<0?'':h.slice(k);
+ if(!$('tm')){t.innerHTML='<div id="tm"></div><div id="to"></div>';lastM=lastO=null}
+ if(hm!==lastM){$('tm').innerHTML=hm;lastM=hm}
+ if(ho!==lastO){$('to').innerHTML=ho;lastO=ho;$('to').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k))}
+ if(p!==false)panel()}
+function btns(id,arr,cur,fn){$(id).innerHTML=arr.map(a=>'<button class="cb'+(a[0]===cur?' on':'')+'" data-v="'+a[0]+'">'+a[1]+'</button>').join('');$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>fn(b.dataset.v))}
+function panel(){$('micB').textContent=M.on?'マイクを止める':'マイクを使う';$('micB').classList.toggle('on',M.on);$('camB').textContent=C.on?'カメラを止める':'カメラを使う';$('camB').classList.toggle('on',C.on);devStatus();btns('pat',[['A','A　ボタン'],['B','B　声＋信号'],['C','C　カメラ']],S.pat,v=>{S.pat=v;reset()});$('patNote').textContent=PAT[S.pat].note;
+ btns('stn',[['mixer','ミキサー'],['molder','成形'],['proof','発酵機'],['oven','オーブン']],S.stn,v=>{S.stn=v;reset()});
+ btns('prd',[['P','生地 P（7分）'],['C','生地 C（9分）']],S.prd,v=>{S.prd=v;render()});
+ $('gStart').style.display=S.pat==='A'?'':'none';$('startLb').textContent='名札（ICカード）をかざす';
+ btns('startBtns',[['ja','日本語の人'],['vi','ベトナム語の人']],S.ph==='idle'?S.lang:'',v=>{if(S.ph==='idle'){S.lang=v;log('名札：'+UI[v].lang);render()}});
+ $('gVoice').style.display=S.pat==='A'?'none':'';
+ btns('voiceBtns',[['作業','「作業」'],['Làm việc','「Làm việc」'],['done','「できた」'],['again','「もう一度」']],'',voice);
+ $('gSig').style.display=S.pat==='A'||S.stn!=='mixer'?'none':'';
+ btns('sigBtns',[['up','上昇'],['1','1速'],['2','2速'],['3','3速'],['0','停止']],String(S.speed),sig);
+ $('gCam').style.display=S.pat==='C'?'':'none';
+ btns('camBtns',[['here',S.present?'人が離れる':'人が前に立つ'],['ok','手順の完了を見た'],['order','順番が違う動作を見た']],'',cam);
+ btns('spd',[['1','実時間'],['10','10倍'],['30','30倍']],String(S.spd),v=>{S.spd=+v;panel()})}
+
+const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+const M={on:false,r:null,alt:'ja-JP',msg:'マイク：止まっています',heard:''};
+function micLang(){return S.ph==='run'?(S.lang==='vi'?'vi-VN':'ja-JP'):M.alt}
+function listen(){if(!M.on||S.talk)return;try{M.r&&(M.r.onend=null,M.r.abort())}catch(e){}
+ const r=new Rec();M.r=r;r.lang=micLang();r.continuous=true;r.interimResults=false;
+ r.onresult=e=>{for(let k=e.resultIndex;k<e.results.length;k++)if(e.results[k].isFinal)hear(e.results[k][0].transcript)};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){M.on=false;M.msg='マイク：使えません（'+e.error+'）。html を Chrome で開いてください';panel()}else if(e.error!=='no-speech'&&e.error!=='aborted'){M.msg='マイク：'+e.error}};
+ r.onend=()=>{if(M.on&&!S.talk&&M.r===r)setTimeout(listen,250)};
+ try{r.start();M.msg='マイク：聞いています（'+(r.lang==='vi-VN'?'ベトナム語':'日本語')+'）'}catch(e){}}
+function hear(t){M.heard='聞こえた言葉：「'+t+'」';const x=t.toLowerCase().normalize('NFC');
+ if(S.ph!=='run'){if(/作業|さぎょう|サギョウ/.test(t))voice('作業');else if(/l[aà]m\s*vi[eệê]c|lam viec|ラム/.test(x))voice('Làm việc');devStatus();return}
+ if(/もう一度|もういちど|もう1度|もう１度|lặp lại|lap lai/.test(x))voice('again');
+ else if(/できた|出来た|オッケー|ok|終わった|おわった|次|つぎ|xong|tiếp|tiep/.test(x))voice('done');
+ devStatus()}
+setInterval(()=>{if(M.on&&S.ph!=='run'&&!S.talk){M.alt=M.alt==='ja-JP'?'vi-VN':'ja-JP';listen()}},5000);
+let lastPh='';setInterval(()=>{const k=S.ph+S.lang;if(M.on&&k!==lastPh&&!S.talk){lastPh=k;listen()}else lastPh=k},500);
+function micToggle(){if(!Rec){M.msg='マイク：このブラウザでは聞き取りができません（Chrome か Edge で開いてください）';devStatus();return}
+ M.on=!M.on;if(M.on)listen();else{try{M.r&&(M.r.onend=null,M.r.abort())}catch(e){}M.msg='マイク：止まっています'}panel()}
+const C={on:false,v:null,c:null,g:null,bg:null,hi:0,lo:0,f:0,snap:'',msg:'カメラ：止まっています'};
+async function camToggle(){if(C.on){C.v.srcObject.getTracks().forEach(t=>t.stop());C.on=false;C.bg=null;C.msg='カメラ：止まっています';$('pv').style.display='none';panel();render(false);return}
+ try{const st_=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480},audio:false});
+  C.v=document.createElement('video');C.v.muted=true;C.v.playsInline=true;C.v.srcObject=st_;await C.v.play();
+  C.c=document.createElement('canvas');C.c.width=64;C.c.height=48;C.g=document.createElement('canvas');C.g.width=320;C.g.height=200;C.on=true;C.bg=null;C.n=0;
+  C.msg='カメラ：背景を覚えています。前から離れてください';$('pv').style.display='block'}
+ catch(e){C.msg='カメラ：使えません（'+e.name+'）。html を Chrome で開き、カメラを許可してください'}panel()}
+function camTick(){if(!C.on||!C.v||C.v.readyState<2)return;const x=C.c.getContext('2d',{willReadFrequently:true});x.drawImage(C.v,0,0,64,48);
+ const d=x.getImageData(0,0,64,48).data,n=64*48,gr=new Float32Array(n);for(let i=0;i<n;i++)gr[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;
+ C.n++;if(!C.bg||C.n<8){C.bg=gr;return}
+ let ch=0;for(let i=0;i<n;i++)if(Math.abs(gr[i]-C.bg[i])>28)ch++;C.f=ch/n;
+ if(!S.present||S.pat!=='C')for(let i=0;i<n;i++)C.bg[i]=C.bg[i]*0.97+gr[i]*0.03;
+ if(C.f>0.10){C.hi++;C.lo=0}else if(C.f<0.05){C.lo++;C.hi=0}
+ if(C.hi>=4)setPresent(true,'この端末のカメラ');if(C.lo>=10)setPresent(false,'この端末のカメラ');
+ C.msg='カメラ：動いている所 '+Math.round(C.f*100)+'%　→　'+(S.present?'前に人がいる':'人はいない');
+ const g=C.g.getContext('2d');g.drawImage(C.v,0,0,320,200);C.snap=C.g.toDataURL('image/jpeg',0.6);$('pv').src=C.snap}
+function devStatus(){$('micS').textContent=M.msg;$('heard').textContent=M.heard;$('camS').textContent=C.msg}
+$('micB').onclick=micToggle;$('camB').onclick=camToggle;
+function reset(){Object.assign(S,{ph:'idle',i:0,seq:0,speed:0,mix0:null,warn:'',warned:{},cued:{},paused:false,present:false,camRes:'',lang:'ja'});if(C.on){C.hi=0;C.lo=0}S.start0=S.now;try{speechSynthesis.cancel()}catch(e){}render()}
+$('reset').onclick=reset;
+function fit(){if(document.body.classList.contains('dev'))return;const w=$('stage').clientWidth,k=Math.min(1,w/1304);$('scaler').style.transform='scale('+k+')';$('stage').style.height=(812*k+12)+'px';$('scaler').style.marginLeft='12px';$('scaler').style.marginTop='12px'}
+const ro=new ResizeObserver(fit);ro.observe($('stage'));
+const mq=matchMedia('(max-width:1100px),(pointer:coarse)');let devMode=mq.matches;
+function applyMode(){document.body.classList.toggle('dev',devMode);$('modeB').textContent=devMode?'見本の説明つき表示に戻す':'端末の画面いっぱいに表示';lastM=lastO=null;if($('tm'))$('tab').innerHTML='';render();fit()}
+$('modeB').onclick=()=>{devMode=!devMode;$('side').classList.remove('open');applyMode()};
+$('fab').onclick=()=>$('side').classList.add('open');$('closeB').onclick=()=>$('side').classList.remove('open');
+applyMode();
+S.start0=0;render();setInterval(tick,250);
+}
+</script></body></html>
