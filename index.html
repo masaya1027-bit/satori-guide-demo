@@ -193,7 +193,15 @@ const PAT={A:{n:'A　ボタン',note:'装置ごとに固定のタブレット。
 const S={pat:'B',stn:'mixer',prd:'P',lang:'ja',ph:'idle',i:0,seq:0,speed:0,mix0:null,t0:0,now:0,spd:10,warn:'',warned:{},cued:{},paused:false,present:false,camRes:'',log:[],talk:false};
 const $=id=>document.getElementById(id);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function speak(t){if(!$('say').checked||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=S.lang==='vi'?'vi-VN':'ja-JP';u.rate=1;S.talk=true;try{M.r&&M.r.abort()}catch(e){};u.onend=u.onerror=()=>{S.talk=false;render(false);setTimeout(listen,300)};speechSynthesis.speak(u)}catch(e){S.talk=false}}
+let talkT=null,unlocked=false;
+function unlockVoice(){if(unlocked||!window.speechSynthesis)return;unlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+document.addEventListener('pointerdown',unlockVoice,{capture:true});
+function endTalk(){clearTimeout(talkT);if(!S.talk)return;S.talk=false;render(false);setTimeout(listen,300)}
+function speak(t){if(!$('say').checked||!window.speechSynthesis)return;try{speechSynthesis.cancel();try{M.r&&(M.r.onend=null,M.r.abort())}catch(e){}
+ const u=new SpeechSynthesisUtterance(t);u.lang=S.lang==='vi'?'vi-VN':'ja-JP';u.rate=1;u.volume=1;
+ const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(u.lang.slice(0,2)));if(vs.length)u.voice=vs[0];
+ S.talk=true;u.onend=u.onerror=endTalk;clearTimeout(talkT);talkT=setTimeout(endTalk,1500+t.length*(S.lang==='vi'?90:180));
+ setTimeout(()=>{try{speechSynthesis.speak(u)}catch(e){endTalk()}},M.on?350:0)}catch(e){endTalk()}}
 function log(m){const d=new Date();S.log.unshift(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'　'+m);renderLog()}
 function renderLog(){$('log').innerHTML=S.log.slice(0,40).map(x=>'<div></div>').join('');[...$('log').children].forEach((e,k)=>e.textContent=S.log[k])}
 const st=()=>ST[S.stn], step=()=>st().steps[S.i];
