@@ -117,6 +117,7 @@ body.dev aside{position:fixed;left:0;right:0;bottom:0;max-height:78dvh;overflow:
 body.dev aside.open{transform:none}
 @media(prefers-reduced-motion:reduce){aside{transition:none}}
 .src{font-size:13px;color:var(--sub);margin-top:16px}
+.dxt{border-collapse:collapse;font-size:12px;width:100%}.dxt th,.dxt td{border:1px solid #ccd;padding:3px 4px;text-align:left;vertical-align:top}.dxraw{font-size:10px;max-height:160px;overflow:auto;background:#f4f5fa;padding:6px;white-space:pre-wrap;margin:0}#dxBox summary{cursor:pointer;font-size:16px}
 </style></head><body>
 <header><h1>SATORI 作業の手引き　動く見本</h1>
 <p>装置の前のタブレットが、手順を一つずつ指示します。右の欄で方式（A・B・C）を切り替え、声・ミキサーの速度・カメラの検知をまねて動かせます。</p></header>
@@ -127,6 +128,7 @@ body.dev aside.open{transform:none}
   <div class="grp"><h2>この端末のマイク・カメラ</h2><div class="row"><button class="cb" id="micB">マイクを使う</button><button class="cb" id="camB">カメラを使う</button></div>
    <div class="dev-st" id="micS">マイク：止まっています</div><div class="dev-st" id="heard"></div><div class="dev-st" id="camS">カメラ：止まっています</div><img id="pv" alt="">
    <div class="note">PC は html ファイルを Chrome か Edge で開くと使えます。携帯・タブレットは https のリンクで開くと使えます（Claude の Web版の画面の中では使えません）。声の聞き取りはインターネット接続が要ります。カメラは方式Cで、装置の前に人が立った・離れたを映像の動きで判断します。</div></div>
+  <details class="grp" id="dxBox"><summary><b>iPhone の確認の記録</b></summary><div class="note">方式B を選び、マイクを使う →「作業」→ 各手順で「できた」と言って最後まで進めます。終わったらこの表を画面写真で送ってください。声＝SATORI が話し始めた（実際に耳で聞こえなかった手順は教えてください）、聞く＝話し終えた後に聞き始めた。○ 出来た、× 出来なかった、△ 不明。</div><div class="dev-st" id="dxEnv"></div><div id="dxOut"></div><div class="row"><button class="cb" id="dxClr">記録を消す</button></div><pre id="dxRaw" class="dxraw"></pre></details>
   <div class="grp"><h2>方式</h2><div class="row" id="pat"></div><div class="note" id="patNote"></div></div>
   <div class="grp"><div class="lb">どの装置の前のタブレットか</div><div class="row" id="stn"></div></div>
   <div class="grp"><div class="lb">製造予定（店長が前日に登録）</div><div class="row" id="prd"></div></div>
@@ -190,6 +192,22 @@ const ST={
   {t:{ja:'15本を この並べ方で入れる',vi:'Xếp 15 khuôn theo cách này'},d:{ja:'本数は製造予定から。並べ方は焼成の表',vi:'Số khuôn theo kế hoạch. Cách xếp theo bảng'},big:'6-6-3'},
   {t:{ja:'この時間で焼く',vi:'Nướng trong thời gian này'},d:{ja:'15本のときの時間（焼成の表）',vi:'Thời gian cho 15 khuôn'},big:{ja:'26 分',vi:'26 phút'},tm:{s:1560,k:'about'},cue:{ja:'26分です。焼き上がりを見てください',vi:'Đã 26 phút. Kiểm tra bánh'}},
   {t:{ja:'焼き上がったら出す',vi:'Lấy bánh ra khi chín'},d:{ja:'',vi:''}}]}};
+const DX=[];let dx0=0;
+function dx(k,v){if(!dx0)dx0=Date.now();DX.push([Date.now()-dx0,k,v==null?'':String(v)]);if(DX.length>600)DX.shift();if($('dxBox')&&$('dxBox').open)renderDx()}
+function dxRows(){const rows=[];let cur=null,lastSayEnd=false;
+ DX.forEach(([t,k,v])=>{if(k==='step'){cur={n:v,say:'',on:'',rec:'',heard:'',how:'',err:[]};rows.push(cur);lastSayEnd=false;return}if(!cur)return;
+  if(k==='say-on')cur.say='○';if(k==='say-end'&&!cur.say)cur.say='△';if(k==='say-timeout'&&!cur.say)cur.say='×';if(k==='say-err')cur.err.push('声:'+v);
+  if(k==='say-end'||k==='say-timeout'||k==='say-err')lastSayEnd=true;
+  if(k==='rec-on'&&lastSayEnd&&!cur.rec)cur.rec='○';if(k==='rec-nostart'){cur.err.push('聞き始めず');if(!cur.rec)cur.rec='×'}
+  if(k==='rec-txt'&&lastSayEnd&&!cur.heard)cur.heard=v;if(k==='rec-other')cur.err.push('別の言葉:'+v);if(k==='rec-err'&&v!=='aborted'&&v!=='no-speech')cur.err.push('マイク:'+v);
+  if(k==='adv')cur.how=v;if(k==='ptt')cur.err.push('押して話す');});
+ return rows}
+function renderDx(){const R=dxRows(),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+ const vj=window.speechSynthesis?speechSynthesis.getVoices():[];const nv=l=>vj.filter(v=>(v.lang||'').toLowerCase().startsWith(l)).length;
+ const m=(navigator.userAgent.match(/OS (\d+)_(\d+)/)||[]);
+ $('dxEnv').textContent='端末：'+(IOS?'iPhone/iPad'+(m[1]?' iOS '+m[1]+'.'+m[2]:''):navigator.platform)+'　聞き取り：'+(Rec?'あり':'なし')+'　声（日 '+nv('ja')+'／越 '+nv('vi')+'）';
+ $('dxOut').innerHTML='<table class="dxt"><tr><th>手順</th><th>声</th><th>聞く</th><th>聞こえた</th><th>進み方</th><th>気づき</th></tr>'+R.map(r=>'<tr><td>'+e(r.n)+'</td><td>'+(r.say||'−')+'</td><td>'+(r.rec||'−')+'</td><td>'+e(r.heard||'−')+'</td><td>'+e(r.how||'−')+'</td><td>'+e([...new Set(r.err)].join('、'))+'</td></tr>').join('')+'</table>';
+ $('dxRaw').textContent=DX.slice(-60).map(x=>(x[0]/1000).toFixed(1)+'s '+x[1]+(x[2]?' '+x[2]:'')).join('\n')}
 function stepNo(k){const a=st().steps;let n=0,p=null;for(let j=0;j<=k&&j<a.length;j++){const v=a[j].n;if(!(v&&v===p))n++;p=v}return n}
 function stepTotal(){return stepNo(st().steps.length-1)}
 const PAT={A:{n:'A　ボタン',note:'装置ごとに固定のタブレット。センサーもカメラも使わない。「できた」を押すまで次の手順を出さない。言語は名札（ICカード）をかざして決める。'},
@@ -205,7 +223,7 @@ function endTalk(){clearTimeout(talkT);if(!S.talk)return;S.talk=false;quietUntil
 function speak(t){if(!$('say').checked||!window.speechSynthesis)return;try{speechSynthesis.cancel();stopRec();
  const u=new SpeechSynthesisUtterance(t);u.lang=S.lang==='vi'?'vi-VN':'ja-JP';u.rate=1;u.volume=1;
  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith(u.lang.slice(0,2)));if(vs.length)u.voice=vs[0];
- S.talk=true;u.onend=u.onerror=endTalk;clearTimeout(talkT);talkT=setTimeout(endTalk,1500+t.length*(S.lang==='vi'?90:180));
+ S.talk=true;dx('say',t.slice(0,14));u.onstart=()=>dx('say-on');u.onend=()=>{dx('say-end');endTalk()};u.onerror=e=>{dx('say-err',e&&e.error);endTalk()};clearTimeout(talkT);talkT=setTimeout(()=>{dx('say-timeout');endTalk()},1500+t.length*(S.lang==='vi'?90:180));
  try{speechSynthesis.speak(u)}catch(e){endTalk()}}catch(e){endTalk()}}
 function log(m){const d=new Date();S.log.unshift(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+'　'+m);renderLog()}
 function renderLog(){$('log').innerHTML=S.log.slice(0,40).map(x=>'<div></div>').join('');[...$('log').children].forEach((e,k)=>e.textContent=S.log[k])}
@@ -213,8 +231,8 @@ const st=()=>ST[S.stn], step=()=>st().steps[S.i];
 function target(tm){return tm.s==='P'?(S.prd==='P'?420:540):tm.s}
 function elapsed(tm){return tm.mix?(S.mix0==null?0:S.now-S.mix0):S.now-S.t0}
 function begin(lang){M.heard='';S.start0=S.now;S.lang=lang;S.ph='run';S.i=0;S.seq=0;S.t0=S.now;S.mix0=null;S.warn='';S.warned={};S.cued={};log(L(st().name,'ja')+'：開始（'+UI[lang].lang+'）');announce()}
-function announce(){const s=step();speak(L(s.t,S.lang)+(s.big?'。'+L(s.big,S.lang):''));render()}
-function advance(how){M.heard='';const s=step();log(stepNo(S.i)+'「'+L(s.t,'ja')+'」完了：'+how+'（'+fmt(S.now-S.t0)+'）');if(s.mixStart)S.mix0=S.now;S.warn='';S.i++;S.seq=0;S.t0=S.now;S.camRes='';
+function announce(){const s=step();dx('step',stepNo(S.i)+'　'+L(s.t,'ja').slice(0,16));speak(L(s.t,S.lang)+(s.big?'。'+L(s.big,S.lang):''));render()}
+function advance(how){dx('adv',how);M.heard='';const s=step();log(stepNo(S.i)+'「'+L(s.t,'ja')+'」完了：'+how+'（'+fmt(S.now-S.t0)+'）');if(s.mixStart)S.mix0=S.now;S.warn='';S.i++;S.seq=0;S.t0=S.now;S.camRes='';
  if(S.i>=st().steps.length){S.ph='done';log(L(st().name,'ja')+'：終了');speak(UI[S.lang].fin+'。'+L(st().next,S.lang));render();return}announce()}
 function sig(v){if(S.pat==='A')return;if(v!=='up')S.speed=+v;if(S.ph!=='run'){render();return}const s=step();if(!s.sig){render();return}
  if(s.sig[S.seq]===v){S.seq++;if(S.seq>=s.sig.length){advance('ミキサーの信号（'+SPN[v].ja+'）');return}render();return}
@@ -223,7 +241,7 @@ function voice(w){if(S.pat==='A')return;if(w==='作業'||w==='Làm việc'){if(S
  if(S.ph!=='run')return;const s=step();if(w==='again'){log('聞き返し：'+stepNo(S.i));announce();return}
  if(s.sig&&S.pat!=='A'){if(w==='done'){S.warn=S.lang==='vi'?'Bước này tiến theo tín hiệu máy trộn':'この手順はミキサーの信号で進みます';render();speak(S.warn)}return}
  advance('声「できた」')}
-function press(k){if(k==='ptt'){M.fails=0;listen(true);return}if(k==='mic'){if(!M.on)micToggle();return}if(S.ph==='idle'&&(k==='go-ja'||k==='go-vi')){if(S.pat==='C')S.present=true;begin(k==='go-vi'?'vi':'ja');return}if(S.ph==='idle'&&k==='start'){begin(S.lang);return}if(S.ph!=='run')return;if(k==='again'){log('聞き返し：'+stepNo(S.i));announce();return}
+function press(k){if(k==='ptt'){dx('ptt');M.fails=0;listen(true);return}if(k==='mic'){if(!M.on)micToggle();return}if(S.ph==='idle'&&(k==='go-ja'||k==='go-vi')){if(S.pat==='C')S.present=true;begin(k==='go-vi'?'vi':'ja');return}if(S.ph==='idle'&&k==='start'){begin(S.lang);return}if(S.ph!=='run')return;if(k==='again'){log('聞き返し：'+stepNo(S.i));announce();return}
  if(k==='done'&&S.pat!=='A'&&step().sig)return;advance(S.pat==='A'?'ボタン「できた」':'ボタン（予備）')}
 function setPresent(b,src){if(S.pat!=='C'||S.present===b)return;S.present=b;log((src||'カメラ')+'：'+(b?'装置の前に人':'人が離れた'));if(S.ph==='run'){S.paused=!b;if(S.paused){try{speechSynthesis.cancel()}catch(e){}}else announce()}render()}
 function cam(k){if(S.pat!=='C')return;if(k==='here'){setPresent(!S.present);return}
@@ -284,17 +302,17 @@ function stopRec(){const r=M.r;M.r=null;if(r){r.dead=true;clearTimeout(r.w1);cle
 function listen(fromTap){if(!M.on||S.talk||M.pending||(M.r&&!M.r.dead))return;if(M.stuck&&!fromTap)return;if(!fromTap&&Date.now()<quietUntil)return;
  M.pending=true;
  const go=()=>{M.pending=false;if(!M.on||S.talk||(M.r&&!M.r.dead))return;
-  const r=new Rec();M.r=r;r.lang=micLang();r.continuous=false;r.interimResults=true;r.maxAlternatives=3;
-  r.w1=setTimeout(()=>{if(!r.started)fail(r)},6000);
-  r.onstart=()=>{r.started=true;clearTimeout(r.w1);r.w2=setTimeout(()=>{if(!r.got){stopRec()}},10000);M.msg='マイク：聞いています（'+(r.lang==='vi-VN'?'ベトナム語':'日本語')+'）';devStatus();render(false)};
-  r.onresult=e=>{if(r.dead)return;r.got=true;M.fails=0;M.stuck=false;clearTimeout(r.w2);if(S.talk||Date.now()<quietUntil)return;let txt='';
+  const r=new Rec();M.r=r;r.lang=micLang();dx('rec',r.lang);r.continuous=false;r.interimResults=true;r.maxAlternatives=3;
+  r.w1=setTimeout(()=>{if(!r.started){dx('rec-nostart');fail(r)}},6000);
+  r.onstart=()=>{r.started=true;dx('rec-on');clearTimeout(r.w1);r.w2=setTimeout(()=>{if(!r.got){dx('rec-silent');stopRec()}},10000);M.msg='マイク：聞いています（'+(r.lang==='vi-VN'?'ベトナム語':'日本語')+'）';devStatus();render(false)};
+  r.onresult=e=>{if(r.dead)return;r.got=true;M.fails=0;M.stuck=false;clearTimeout(r.w2);if(S.talk||Date.now()<quietUntil){dx('rec-ign');return}let txt='';
    for(let k=0;k<e.results.length;k++)for(let j=0;j<e.results[k].length;j++)txt+=' '+e.results[k][j].transcript;
-   M.heard='聞こえた言葉：「'+txt.trim()+'」';if(hear(txt)){stopRec()}devStatus();render(false)};
-  r.onerror=e=>{if(r.dead)return;if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){M.on=false;stopRec();M.msg='マイク：使えません（'+e.error+'）';panel();render();return}
+   M.heard='聞こえた言葉：「'+txt.trim()+'」';dx('rec-txt',txt.trim());const hit=hear(txt);if(!hit)dx('rec-other',txt.trim());if(hit){stopRec()}devStatus();render(false)};
+  r.onerror=e=>{dx('rec-err',e.error);if(r.dead)return;if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){M.on=false;stopRec();M.msg='マイク：使えません（'+e.error+'）';panel();render();return}
    if(e.error!=='no-speech'&&e.error!=='aborted'){M.msg='マイク：'+e.error;devStatus()}};
-  r.onend=()=>{if(r.dead)return;r.dead=true;clearTimeout(r.w1);clearTimeout(r.w2);if(M.r===r)M.r=null;render(false)};
-  try{r.start()}catch(e){fail(r)}};
- if(IOS&&!fromTap&&window.speechSynthesis&&$('say').checked){try{const c=new SpeechSynthesisUtterance(' ');c.volume=0.01;let d=false;const f=()=>{if(!d){d=true;setTimeout(go,150)}};c.onend=c.onerror=f;setTimeout(f,900);speechSynthesis.speak(c)}catch(e){go()}}
+  r.onend=()=>{dx('rec-end');if(r.dead)return;r.dead=true;clearTimeout(r.w1);clearTimeout(r.w2);if(M.r===r)M.r=null;render(false)};
+  try{r.start()}catch(e){dx('rec-throw',e.message);fail(r)}};
+ if(IOS&&!fromTap&&window.speechSynthesis&&$('say').checked){try{dx('cue');const c=new SpeechSynthesisUtterance(' ');c.volume=0.01;let d=false;const f=()=>{if(!d){d=true;setTimeout(go,150)}};c.onend=c.onerror=f;setTimeout(f,900);speechSynthesis.speak(c)}catch(e){go()}}
  else go()}
 function fail(r){if(r.dead)return;stopRec();M.fails=(M.fails||0)+1;if(M.fails>=3){M.stuck=true;M.msg='マイク：この端末では聞き取りが止まりました。「押して話す」を押してから話してください';render();devStatus()}}
 function hear(t){const x=t.toLowerCase().normalize('NFC');
@@ -304,7 +322,7 @@ function hear(t){const x=t.toLowerCase().normalize('NFC');
  return false}
 setInterval(()=>{if(!M.on)return;if(M.r&&!M.r.dead&&M.r.lang!==micLang()&&!S.talk){stopRec()}if(!S.talk&&!M.r&&!M.pending&&!M.stuck)listen()},700);
 function micToggle(){if(!Rec){M.msg='マイク：このブラウザでは聞き取りができません（Chrome か Edge で開いてください）';devStatus();return}
- M.on=!M.on;M.stuck=false;M.fails=0;if(M.on)listen(true);else{stopRec();M.msg='マイク：止まっています'}panel();render()}
+ M.on=!M.on;dx('mic',M.on?'on':'off');M.stuck=false;M.fails=0;if(M.on)listen(true);else{stopRec();M.msg='マイク：止まっています'}panel();render()}
 const C={on:false,v:null,c:null,g:null,bg:null,hi:0,lo:0,f:0,snap:'',msg:'カメラ：止まっています'};
 async function camToggle(){if(C.on){C.v.srcObject.getTracks().forEach(t=>t.stop());C.on=false;C.bg=null;C.msg='カメラ：止まっています';$('pv').style.display='none';panel();render(false);return}
  try{const st_=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480},audio:false});
@@ -322,7 +340,7 @@ function camTick(){if(!C.on||!C.v||C.v.readyState<2)return;const x=C.c.getContex
  C.msg='カメラ：動いている所 '+Math.round(C.f*100)+'%　→　'+(S.present?'前に人がいる':'人はいない');
  const g=C.g.getContext('2d');g.drawImage(C.v,0,0,320,200);C.snap=C.g.toDataURL('image/jpeg',0.6);$('pv').src=C.snap}
 function devStatus(){$('micS').textContent=M.msg;$('heard').textContent=M.heard;$('camS').textContent=C.msg}
-$('micB').onclick=micToggle;$('camB').onclick=camToggle;
+$('micB').onclick=micToggle;$('camB').onclick=camToggle;$('dxBox').addEventListener('toggle',()=>{if($('dxBox').open)renderDx()});$('dxClr').onclick=()=>{DX.length=0;dx0=0;renderDx()};
 function reset(){Object.assign(S,{ph:'idle',i:0,seq:0,speed:0,mix0:null,warn:'',warned:{},cued:{},paused:false,present:false,camRes:'',lang:'ja'});if(C.on){C.hi=0;C.lo=0}S.start0=S.now;try{speechSynthesis.cancel()}catch(e){}render()}
 $('reset').onclick=reset;
 function fit(){if(document.body.classList.contains('dev'))return;const w=$('stage').clientWidth,k=Math.min(1,w/1304);$('scaler').style.transform='scale('+k+')';$('stage').style.height=(812*k+12)+'px';$('scaler').style.marginLeft='12px';$('scaler').style.marginTop='12px'}
