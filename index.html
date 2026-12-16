@@ -230,13 +230,13 @@ function render(p){const t=$('tab'),u=UI[S.lang],x=st(),lg=S.lang;
  else if(S.ph==='idle'){
   h+='<div class="main"><div class="sn">'+(S.pat==='C'?(S.present?'装置の前に人がいます':'人を待っています'):'製造予定：生地 '+S.prd+'　5kg')+'</div>';
   if(S.pat==='A'){h+='<div class="ins">'+L(x.steps[0].t,lg)+'から始めます</div><div class="det">'+L(x.name,lg)+'　全 '+x.steps.length+' 手順</div></div><div class="ops"><span class="h">名札をかざすと、その人の言葉になります</span><div class="sp"><button class="tb p xl" data-k="start">'+u.start+'</button></div></div>'}
-  else{h+='<div class="ins">声をかけてください</div><div class="calls"><div class="call"><div class="w">作業</div><div class="n">日本語</div></div><div class="call"><div class="w">Làm việc</div><div class="n">Tiếng Việt</div></div><div class="call"><div class="w">⋯</div><div class="n">訳の確認後に追加</div></div></div><div class="voice'+(S.talk?' talk':'')+'" style="margin-top:auto;margin-bottom:30px">'+bars()+(M.on?u.listen:'マイクは止まっています')+'</div></div>'+(M.on?'':'<div class="ops"><span class="h">'+(M.msg.indexOf('使えません')>=0||!Rec?'この端末ではマイクが使えません。声の代わりに押してください':'マイクを使わない時は、声の代わりに押してください')+'</span><div class="sp"><button class="tb s" data-k="mic">マイク</button><button class="tb p" data-k="go-ja">作業</button><button class="tb p" data-k="go-vi">Làm việc</button></div></div>')}}
+  else{h+='<div class="ins">声をかけてください</div><div class="calls"><div class="call"><div class="w">作業</div><div class="n">日本語</div></div><div class="call"><div class="w">Làm việc</div><div class="n">Tiếng Việt</div></div><div class="call"><div class="w">⋯</div><div class="n">訳の確認後に追加</div></div></div><div class="voice'+(S.talk?' talk':'')+'" style="margin-top:auto;margin-bottom:30px">'+bars()+(M.on?u.listen+(M.heard?'　'+M.heard.replace('聞こえた言葉：',''):''):'マイクは止まっています')+'</div></div>'+(M.on?'':'<div class="ops"><span class="h">'+(M.msg.indexOf('使えません')>=0||!Rec?'この端末ではマイクが使えません。声の代わりに押してください':'マイクを使わない時は、声の代わりに押してください')+'</span><div class="sp"><button class="tb s" data-k="mic">マイク</button><button class="tb p" data-k="go-ja">作業</button><button class="tb p" data-k="go-vi">Làm việc</button></div></div>')}}
  else if(S.ph==='done'){h+='<div class="main"><div class="sn">'+L(x.name,lg)+'</div><div class="ins">'+u.fin+'</div><div class="det">'+L(x.next,lg)+'</div><div class="sum">'+
    [['手順',x.steps.length+''],['かかった時間',fmt(S.now-S.start0)],['注意',S.log.filter(l=>/超過|違う|順番/.test(l)).length+' 回']].map(a=>'<div class="box"><div class="l">'+a[0]+'</div><div class="v">'+a[1]+'</div></div>').join('')+'</div></div>'}
  else{const s=step(),n=x.steps.length;
   h+='<div class="main"><div class="sn">'+u.step+' '+(s.n?s.n:S.i+1)+' / '+(S.stn==='mixer'?12:n)+'<div class="dots">'+x.steps.map((_,k)=>'<i class="'+(k<S.i?'d':k===S.i?'c':'')+'"></i>').join('')+'</div></div>';
   h+='<div class="ins">'+L(s.t,lg)+'</div>'+(L(s.d,lg)?'<div class="det">'+L(s.d,lg)+'</div>':'')+(s.big?'<div class="big">'+s.big+'</div>':'');
-  h+='<div class="voice'+(S.talk?' talk':'')+'">'+bars()+(S.talk?u.say:(S.pat==='A'||!M.on?'':u.listen))+'</div><div class="pn">';
+  h+='<div class="voice'+(S.talk?' talk':'')+'">'+bars()+(S.talk?u.say:(S.pat==='A'||!M.on?'':u.listen+(M.heard?'　'+M.heard.replace('聞こえた言葉：',''):'')))+'</div><div class="pn">';
   if(S.pat==='C')h+='<div class="box cam"><img src="'+(C.on&&C.snap?C.snap:IMG[x.img])+'" alt=""><span class="tag">'+(C.on?'この端末のカメラ':'カメラ '+x.cam)+'</span><span class="res">'+(S.camRes||(lg==='vi'?'Đang xem bước '+(S.i+1):'手順 '+(s.n||S.i+1)+' を見ています'))+'</span></div>';
   if(s.tm){const e=elapsed(s.tm),T=target(s.tm),p=Math.min(100,e/T*100);h+='<div class="box"><div class="l">'+(s.tm.mix?u.mixT:u.own)+'　／　'+(s.tm.k==='limit'?fmt(T)+' '+u.limit:u.target+' '+fmt(T))+'</div><div class="meter'+(e>T&&s.tm.k==='limit'?' over':'')+'"><div style="width:'+p+'%"></div></div><div class="v">'+fmt(e)+'</div></div>'}
   if(s.sig&&S.pat!=='A'){h+='<div class="box"><div class="l">'+u.cur+'　／　'+u.wait+'：'+L(SPN[s.sig[S.seq]],lg)+'</div><div class="meter"><div style="width:'+(S.speed*30+(S.speed?10:0))+'%"></div></div><div class="v">'+L(SPN[S.speed],lg)+'</div></div>'}
@@ -266,19 +266,19 @@ function panel(){$('micB').textContent=M.on?'マイクを止める':'マイク�
 
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const M={on:false,r:null,alt:'ja-JP',msg:'マイク：止まっています',heard:''};
-function micLang(){return S.ph==='run'?(S.lang==='vi'?'vi-VN':'ja-JP'):M.alt}
+function micLang(){return S.ph==='run'&&S.lang==='vi'?'vi-VN':'ja-JP'}
 function listen(){if(!M.on||S.talk)return;try{M.r&&(M.r.onend=null,M.r.abort())}catch(e){}
- const r=new Rec();M.r=r;r.lang=micLang();r.continuous=true;r.interimResults=false;
- r.onresult=e=>{for(let k=e.resultIndex;k<e.results.length;k++)if(e.results[k].isFinal)hear(e.results[k][0].transcript)};
- r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){M.on=false;M.msg='マイク：使えません（'+e.error+'）。html を Chrome で開いてください';panel()}else if(e.error!=='no-speech'&&e.error!=='aborted'){M.msg='マイク：'+e.error}};
- r.onend=()=>{if(M.on&&!S.talk&&M.r===r)setTimeout(listen,250)};
- try{r.start();M.msg='マイク：聞いています（'+(r.lang==='vi-VN'?'ベトナム語':'日本語')+'）'}catch(e){}}
-function hear(t){M.heard='聞こえた言葉：「'+t+'」';const x=t.toLowerCase().normalize('NFC');
- if(S.ph!=='run'){if(/作業|さぎょう|サギョウ/.test(t))voice('作業');else if(/l[aà]m\s*vi[eệê]c|lam viec|ラム/.test(x))voice('Làm việc');devStatus();return}
- if(/もう一度|もういちど|もう1度|もう１度|lặp lại|lap lai/.test(x))voice('again');
- else if(/できた|出来た|オッケー|ok|終わった|おわった|次|つぎ|xong|tiếp|tiep/.test(x))voice('done');
- devStatus()}
-setInterval(()=>{if(M.on&&S.ph!=='run'&&!S.talk){M.alt=M.alt==='ja-JP'?'vi-VN':'ja-JP';listen()}},5000);
+ const r=new Rec();M.r=r;r.lang=micLang();r.continuous=false;r.interimResults=true;r.maxAlternatives=3;r.fired=false;
+ r.onresult=e=>{if(r.fired)return;let txt='';for(let k=0;k<e.results.length;k++){for(let j=0;j<e.results[k].length;j++)txt+=' '+e.results[k][j].transcript}
+  M.heard='聞こえた言葉：「'+txt.trim()+'」';if(hear(txt)){r.fired=true;try{r.abort()}catch(x){}}devStatus();render(false)};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){M.on=false;M.msg='マイク：使えません（'+e.error+'）';panel();render()}else if(e.error!=='no-speech'&&e.error!=='aborted'){M.msg='マイク：'+e.error;devStatus()}};
+ r.onend=()=>{if(M.on&&!S.talk&&M.r===r)setTimeout(listen,150)};
+ try{r.start();M.msg='マイク：聞いています（'+(r.lang==='vi-VN'?'ベトナム語':'日本語')+'）'}catch(e){M.msg='マイク：開始できません（'+e.message+'）'}devStatus()}
+function hear(t){const x=t.toLowerCase().normalize('NFC');
+ if(S.ph!=='run'){if(/作業|さぎょう|サギョウ|作行|佐業/.test(t)){voice('作業');return true}if(/l[aà]m\s*vi[eệê]c|lam viec|ラム|らむ/.test(x)){voice('Làm việc');return true}return false}
+ if(/もう一度|もういちど|もう1度|もう１度|もう一回|lặp lại|lap lai/.test(x)){voice('again');return true}
+ if(/できた|出来た|でけた|オッケー|ok|終わった|おわった|次|つぎ|xong|tiếp|tiep/.test(x)){voice('done');return true}
+ return false}
 let lastPh='';setInterval(()=>{const k=S.ph+S.lang;if(M.on&&k!==lastPh&&!S.talk){lastPh=k;listen()}else lastPh=k},500);
 function micToggle(){if(!Rec){M.msg='マイク：このブラウザでは聞き取りができません（Chrome か Edge で開いてください）';devStatus();return}
  M.on=!M.on;if(M.on)listen();else{try{M.r&&(M.r.onend=null,M.r.abort())}catch(e){}M.msg='マイク：止まっています'}panel()}
