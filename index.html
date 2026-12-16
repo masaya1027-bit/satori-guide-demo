@@ -210,7 +210,7 @@ function voice(w){if(S.pat==='A')return;if(w==='作業'||w==='Làm việc'){if(S
  if(S.ph!=='run')return;const s=step();if(w==='again'){log('聞き返し：'+(S.i+1));announce();return}
  if(s.sig&&S.pat!=='A'){if(w==='done'){S.warn=S.lang==='vi'?'Bước này tiến theo tín hiệu máy trộn':'この手順はミキサーの信号で進みます';render();speak(S.warn)}return}
  advance('声「できた」')}
-function press(k){if(S.ph==='idle'&&k==='start'){begin(S.lang);return}if(S.ph!=='run')return;if(k==='again'){log('聞き返し：'+(S.i+1));announce();return}
+function press(k){if(k==='mic'){if(!M.on)micToggle();return}if(S.ph==='idle'&&(k==='go-ja'||k==='go-vi')){if(S.pat==='C')S.present=true;begin(k==='go-vi'?'vi':'ja');return}if(S.ph==='idle'&&k==='start'){begin(S.lang);return}if(S.ph!=='run')return;if(k==='again'){log('聞き返し：'+(S.i+1));announce();return}
  advance(S.pat==='A'?'ボタン「できた」':'ボタン（予備）')}
 function setPresent(b,src){if(S.pat!=='C'||S.present===b)return;S.present=b;log((src||'カメラ')+'：'+(b?'装置の前に人':'人が離れた'));if(S.ph==='run'){S.paused=!b;if(S.paused){try{speechSynthesis.cancel()}catch(e){}}else announce()}render()}
 function cam(k){if(S.pat!=='C')return;if(k==='here'){setPresent(!S.present);return}
@@ -230,17 +230,17 @@ function render(p){const t=$('tab'),u=UI[S.lang],x=st(),lg=S.lang;
  else if(S.ph==='idle'){
   h+='<div class="main"><div class="sn">'+(S.pat==='C'?(S.present?'装置の前に人がいます':'人を待っています'):'製造予定：生地 '+S.prd+'　5kg')+'</div>';
   if(S.pat==='A'){h+='<div class="ins">'+L(x.steps[0].t,lg)+'から始めます</div><div class="det">'+L(x.name,lg)+'　全 '+x.steps.length+' 手順</div></div><div class="ops"><span class="h">名札をかざすと、その人の言葉になります</span><div class="sp"><button class="tb p xl" data-k="start">'+u.start+'</button></div></div>'}
-  else{h+='<div class="ins">声をかけてください</div><div class="calls"><div class="call"><div class="w">作業</div><div class="n">日本語</div></div><div class="call"><div class="w">Làm việc</div><div class="n">Tiếng Việt</div></div><div class="call"><div class="w">⋯</div><div class="n">訳の確認後に追加</div></div></div><div class="voice'+(S.talk?' talk':'')+'" style="margin-top:auto;margin-bottom:30px">'+bars()+u.listen+'</div></div>'}}
+  else{h+='<div class="ins">声をかけてください</div><div class="calls"><div class="call"><div class="w">作業</div><div class="n">日本語</div></div><div class="call"><div class="w">Làm việc</div><div class="n">Tiếng Việt</div></div><div class="call"><div class="w">⋯</div><div class="n">訳の確認後に追加</div></div></div><div class="voice'+(S.talk?' talk':'')+'" style="margin-top:auto;margin-bottom:30px">'+bars()+(M.on?u.listen:'マイクは止まっています')+'</div></div>'+(M.on?'':'<div class="ops"><span class="h">'+(M.msg.indexOf('使えません')>=0||!Rec?'この端末ではマイクが使えません。声の代わりに押してください':'マイクを使わない時は、声の代わりに押してください')+'</span><div class="sp"><button class="tb s" data-k="mic">マイク</button><button class="tb p" data-k="go-ja">作業</button><button class="tb p" data-k="go-vi">Làm việc</button></div></div>')}}
  else if(S.ph==='done'){h+='<div class="main"><div class="sn">'+L(x.name,lg)+'</div><div class="ins">'+u.fin+'</div><div class="det">'+L(x.next,lg)+'</div><div class="sum">'+
    [['手順',x.steps.length+''],['かかった時間',fmt(S.now-S.start0)],['注意',S.log.filter(l=>/超過|違う|順番/.test(l)).length+' 回']].map(a=>'<div class="box"><div class="l">'+a[0]+'</div><div class="v">'+a[1]+'</div></div>').join('')+'</div></div>'}
  else{const s=step(),n=x.steps.length;
   h+='<div class="main"><div class="sn">'+u.step+' '+(s.n?s.n:S.i+1)+' / '+(S.stn==='mixer'?12:n)+'<div class="dots">'+x.steps.map((_,k)=>'<i class="'+(k<S.i?'d':k===S.i?'c':'')+'"></i>').join('')+'</div></div>';
   h+='<div class="ins">'+L(s.t,lg)+'</div>'+(L(s.d,lg)?'<div class="det">'+L(s.d,lg)+'</div>':'')+(s.big?'<div class="big">'+s.big+'</div>':'');
-  h+='<div class="voice'+(S.talk?' talk':'')+'">'+bars()+(S.talk?u.say:(S.pat==='A'?'':u.listen))+'</div><div class="pn">';
+  h+='<div class="voice'+(S.talk?' talk':'')+'">'+bars()+(S.talk?u.say:(S.pat==='A'||!M.on?'':u.listen))+'</div><div class="pn">';
   if(S.pat==='C')h+='<div class="box cam"><img src="'+(C.on&&C.snap?C.snap:IMG[x.img])+'" alt=""><span class="tag">'+(C.on?'この端末のカメラ':'カメラ '+x.cam)+'</span><span class="res">'+(S.camRes||(lg==='vi'?'Đang xem bước '+(S.i+1):'手順 '+(s.n||S.i+1)+' を見ています'))+'</span></div>';
   if(s.tm){const e=elapsed(s.tm),T=target(s.tm),p=Math.min(100,e/T*100);h+='<div class="box"><div class="l">'+(s.tm.mix?u.mixT:u.own)+'　／　'+(s.tm.k==='limit'?fmt(T)+' '+u.limit:u.target+' '+fmt(T))+'</div><div class="meter'+(e>T&&s.tm.k==='limit'?' over':'')+'"><div style="width:'+p+'%"></div></div><div class="v">'+fmt(e)+'</div></div>'}
   if(s.sig&&S.pat!=='A'){h+='<div class="box"><div class="l">'+u.cur+'　／　'+u.wait+'：'+L(SPN[s.sig[S.seq]],lg)+'</div><div class="meter"><div style="width:'+(S.speed*30+(S.speed?10:0))+'%"></div></div><div class="v">'+L(SPN[S.speed],lg)+'</div></div>'}
-  if(!s.tm&&!(s.sig&&S.pat!=='A'))h+='<div class="box"><div class="v" style="font-size:24px;font-weight:500">'+(S.pat==='A'?u.pressHint:S.pat==='B'?u.voiceHint:(lg==='vi'?'Camera sẽ xác nhận khi xong':'終わるとカメラが確かめます'))+'</div></div>';
+  if(!s.tm&&!(s.sig&&S.pat!=='A'))h+='<div class="box"><div class="v" style="font-size:24px;font-weight:500">'+(S.pat==='A'||!M.on?u.pressHint:S.pat==='B'?u.voiceHint:(lg==='vi'?'Camera sẽ xác nhận khi xong':'終わるとカメラが確かめます'))+'</div></div>';
   h+='</div></div><div class="ops">';
   if(S.pat==='A')h+='<span class="h">'+u.noskip+'</span><div class="sp"><button class="tb s" data-k="again">'+u.again+'</button><button class="tb p xl" data-k="done">'+u.done+'</button></div>';
   else h+='<span class="h">'+u.fb+'</span><div class="sp"><button class="tb s" data-k="again">'+u.again+'</button><button class="tb p" data-k="done">'+u.next+'</button></div>';
